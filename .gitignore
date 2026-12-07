@@ -1,0 +1,6 @@
+*.o
+*.a
+*.d
+tests/test_fip1
+tests/test_vectors
+tests/gen_vectors
