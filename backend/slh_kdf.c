@@ -62,10 +62,10 @@ static void derive_variant(int v, const uint8_t K[SLH_KDF_K_BYTES],
                            uint8_t sk_prf[32], uint8_t sk_seed[32],
                            uint8_t pk_seed[32])
 {
-    uint8_t temps[4][64];
+    uint8_t temps[4][SLH_KDF_TEMP_BYTES];
     uint8_t in[1 + SLH_KDF_K_BYTES + 1];
-    uint8_t fin[1 + 4 * 64 + 1];
-    uint8_t out64[64];
+    uint8_t fin[1 + 4 * SLH_KDF_TEMP_BYTES + 1];
+    uint8_t out64[SLH_KDF_TEMP_BYTES];
     int j, k;
 
     for (j = 0; j < 4; j++) {

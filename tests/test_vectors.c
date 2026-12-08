@@ -44,10 +44,8 @@ int main(void)
     uint8_t expected_H[FIP1_MULTIHASH_BYTES];
     uint8_t cert_raw[FIP1_CERT_MAX_BYTES];
     uint8_t active[FIP1_ACTIVE_PACKAGE_BYTES];
-    uint8_t challenge[FIP1_CHALLENGE_PACKAGE_BYTES];
-    uint8_t nonce[FIP1_NONCE_BYTES], r[FIP1_R_BYTES];
     uint8_t digest[32];
-    size_t cert_len = 0, active_len = 0, challenge_len = 0;
+    size_t cert_len = 0, active_len = 0;
     char phrase[FIP1_MNEMONIC_WORDS][FIP1_WORD_BYTES];
     char joined[1024];
     size_t used = 0;
@@ -67,9 +65,6 @@ int main(void)
                    FIP1_VEC_CERTIFICATE_HEX) == 489, "cert hex");
     CHECK(from_hex(expected_H, sizeof expected_H, FIP1_VEC_H_HEX) ==
           FIP1_MULTIHASH_BYTES, "H hex");
-    CHECK(from_hex(nonce, sizeof nonce, FIP1_VEC_NONCE_HEX) ==
-          FIP1_NONCE_BYTES, "nonce hex");
-    CHECK(from_hex(r, sizeof r, FIP1_VEC_R_HEX) == FIP1_R_BYTES, "r hex");
 
     CHECK(fip1_identity_import_entropy(entropy, &id) == FIP1_OK,
           "import entropy");
@@ -113,21 +108,6 @@ int main(void)
                        FIP1_VEC_ACTIVE_PACKAGE_SHA256) == 32,
               "active hash hex");
         CHECK(memcmp(digest, want, sizeof want) == 0, "active package vector");
-    }
-
-    CHECK(fip1_test_respond_with_r(id, cert, nonce, r,
-                                   challenge, sizeof challenge,
-                                   &challenge_len) == FIP1_OK,
-          "deterministic challenge");
-    CHECK(challenge_len == FIP1_CHALLENGE_PACKAGE_BYTES, "challenge length");
-    sha256(digest, challenge, challenge_len);
-    {
-        uint8_t want[32];
-        CHECK(from_hex(want, sizeof want,
-                       FIP1_VEC_CHALLENGE_PACKAGE_SHA256) == 32,
-              "challenge hash hex");
-        CHECK(memcmp(digest, want, sizeof want) == 0,
-              "challenge package vector");
     }
 
     fip1_certificate_destroy(cert);

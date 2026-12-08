@@ -13,13 +13,11 @@
 #include "fip1.h"
 
 #define FIP1_VARIANT_COUNT 4u
-#define FIP1_TEMP_BYTES    64u
 #define FIP1_SEED_BYTES    96u
 #define FIP1_DOMAIN_BYTES  8u
 
 extern const uint8_t fip1_domain_crt[FIP1_DOMAIN_BYTES];
 extern const uint8_t fip1_domain_sig[FIP1_DOMAIN_BYTES];
-extern const uint8_t fip1_domain_cha[FIP1_DOMAIN_BYTES];
 
 struct fip1_identity {
     uint8_t entropy[FIP1_ENTROPY_BYTES];
@@ -97,38 +95,17 @@ fip1_status fip1_internal_active_package(
     int deterministic,
     uint8_t *package, size_t package_cap, size_t *package_len);
 
-fip1_status fip1_internal_challenge_package(
-    const struct fip1_identity *identity,
-    const struct fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    const uint8_t r[FIP1_R_BYTES],
-    int deterministic,
-    uint8_t *package, size_t package_cap, size_t *package_len);
-
 fip1_status fip1_internal_verify_active(
     const struct fip1_certificate *cert,
     const uint8_t *data, size_t data_len,
     const uint8_t *package, size_t package_len,
     bool *valid);
 
-fip1_status fip1_internal_verify_challenge(
-    const struct fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    const uint8_t *package, size_t package_len,
-    bool *valid);
-
-/* Test-only deterministic hooks. Not in fip1.h. */
+/* Test-only deterministic hook. Not in fip1.h. */
 fip1_status fip1_test_sign_active_deterministic(
     const struct fip1_identity *identity,
     const struct fip1_certificate *cert,
     const uint8_t *data, size_t data_len,
-    uint8_t *package, size_t package_cap, size_t *package_len);
-
-fip1_status fip1_test_respond_with_r(
-    const struct fip1_identity *identity,
-    const struct fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    const uint8_t r[FIP1_R_BYTES],
     uint8_t *package, size_t package_cap, size_t *package_len);
 
 #endif /* FIP1_INTERNAL_H */

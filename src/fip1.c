@@ -24,9 +24,6 @@ const uint8_t fip1_domain_crt[FIP1_DOMAIN_BYTES] = {
 const uint8_t fip1_domain_sig[FIP1_DOMAIN_BYTES] = {
     'F', 'I', 'P', '0', '1', 'S', 'I', 'G'
 };
-const uint8_t fip1_domain_cha[FIP1_DOMAIN_BYTES] = {
-    'F', 'I', 'P', '0', '1', 'C', 'H', 'A'
-};
 
 static const int fip1_algs[FIP1_VARIANT_COUNT] = {
     SLH_DSA_SHA2_256S,
@@ -661,59 +658,6 @@ fip1_status fip1_identity_sign(
                                         0, package, package_cap, package_len);
 }
 
-fip1_status fip1_internal_challenge_package(
-    const fip1_identity *identity,
-    const fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    const uint8_t r[FIP1_R_BYTES],
-    int deterministic,
-    uint8_t *package, size_t package_cap, size_t *package_len)
-{
-    uint8_t msg[FIP1_DOMAIN_BYTES + FIP1_NONCE_BYTES + FIP1_R_BYTES];
-    fip1_status st;
-
-    if (nonce == NULL || r == NULL || package == NULL ||
-        package_len == NULL || (package_cap < FIP1_CHALLENGE_PACKAGE_BYTES))
-        return FIP1_ERR_ARG;
-    st = fip1_check_identity_cert(identity, cert);
-    if (st != FIP1_OK)
-        return st;
-    memcpy(msg, fip1_domain_cha, FIP1_DOMAIN_BYTES);
-    memcpy(msg + 8, nonce, FIP1_NONCE_BYTES);
-    memcpy(msg + 40, r, FIP1_R_BYTES);
-    memcpy(package, fip1_domain_cha, FIP1_DOMAIN_BYTES);
-    memcpy(package + 8, cert->H, FIP1_MULTIHASH_BYTES);
-    memcpy(package + 136, nonce, FIP1_NONCE_BYTES);
-    memcpy(package + 168, r, FIP1_R_BYTES);
-    st = fip1_internal_sign_all(identity, msg, sizeof msg, NULL, 0,
-                                deterministic, package + 200);
-    secure_wipe(msg, sizeof msg);
-    if (st != FIP1_OK)
-        return st;
-    *package_len = FIP1_CHALLENGE_PACKAGE_BYTES;
-    return FIP1_OK;
-}
-
-fip1_status fip1_identity_respond(
-    const fip1_identity *identity,
-    const fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    uint8_t *package, size_t package_cap, size_t *package_len)
-{
-    uint8_t r[FIP1_R_BYTES];
-    fip1_status st;
-
-    if (identity == NULL || cert == NULL || nonce == NULL ||
-        package == NULL || package_len == NULL)
-        return FIP1_ERR_ARG;
-    if (randombytes(r, sizeof r) != 0)
-        return FIP1_ERR_RNG;
-    st = fip1_internal_challenge_package(identity, cert, nonce, r, 0,
-                                         package, package_cap, package_len);
-    secure_wipe(r, sizeof r);
-    return st;
-}
-
 fip1_status fip1_internal_verify_active(
     const struct fip1_certificate *cert,
     const uint8_t *data, size_t data_len,
@@ -754,42 +698,6 @@ fip1_status fip1_internal_verify_active(
     return FIP1_OK;
 }
 
-fip1_status fip1_internal_verify_challenge(
-    const struct fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    const uint8_t *package, size_t package_len,
-    bool *valid)
-{
-    uint8_t msg[FIP1_DOMAIN_BYTES + FIP1_NONCE_BYTES + FIP1_R_BYTES];
-    fip1_status st;
-
-    if (valid == NULL)
-        return FIP1_ERR_ARG;
-    *valid = false;
-    if (cert == NULL || nonce == NULL || package == NULL)
-        return FIP1_ERR_ARG;
-    if (package_len != FIP1_CHALLENGE_PACKAGE_BYTES)
-        return FIP1_ERR_FORMAT;
-    if (!fip1_memeq(package, fip1_domain_cha, FIP1_DOMAIN_BYTES))
-        return FIP1_ERR_FORMAT;
-    if (!fip1_memeq(package + 8, cert->H, FIP1_MULTIHASH_BYTES))
-        return FIP1_ERR_FORMAT;
-    if (!fip1_memeq(package + 136, nonce, FIP1_NONCE_BYTES))
-        return FIP1_ERR_FORMAT;
-    memcpy(msg, fip1_domain_cha, FIP1_DOMAIN_BYTES);
-    memcpy(msg + 8, nonce, FIP1_NONCE_BYTES);
-    memcpy(msg + 40, package + 168, FIP1_R_BYTES);
-    st = fip1_internal_verify_all(cert->pk_set, msg, sizeof msg, NULL, 0,
-                                  package + 200);
-    secure_wipe(msg, sizeof msg);
-    if (st == FIP1_ERR_SIGNATURE)
-        return FIP1_OK;
-    if (st != FIP1_OK)
-        return st;
-    *valid = true;
-    return FIP1_OK;
-}
-
 fip1_status fip1_certificate_verify_signature(
     const fip1_certificate *cert,
     const uint8_t *data, size_t data_len,
@@ -800,16 +708,6 @@ fip1_status fip1_certificate_verify_signature(
                                        package, package_len, valid);
 }
 
-fip1_status fip1_certificate_verify_challenge(
-    const fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    const uint8_t *package, size_t package_len,
-    bool *valid)
-{
-    return fip1_internal_verify_challenge(cert, nonce, package, package_len,
-                                          valid);
-}
-
 fip1_status fip1_test_sign_active_deterministic(
     const struct fip1_identity *identity,
     const struct fip1_certificate *cert,
@@ -818,15 +716,4 @@ fip1_status fip1_test_sign_active_deterministic(
 {
     return fip1_internal_active_package(identity, cert, data, data_len,
                                         1, package, package_cap, package_len);
-}
-
-fip1_status fip1_test_respond_with_r(
-    const struct fip1_identity *identity,
-    const struct fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
-    const uint8_t r[FIP1_R_BYTES],
-    uint8_t *package, size_t package_cap, size_t *package_len)
-{
-    return fip1_internal_challenge_package(identity, cert, nonce, r, 1,
-                                           package, package_cap, package_len);
 }

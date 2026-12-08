@@ -24,12 +24,9 @@ int main(void)
     size_t cert_len = 0, cert_len2 = 0;
     fip1_certificate_info info;
     uint8_t active[FIP1_ACTIVE_PACKAGE_BYTES];
-    uint8_t challenge[FIP1_CHALLENGE_PACKAGE_BYTES];
-    size_t active_len = 0, challenge_len = 0;
+    size_t active_len = 0;
     bool valid = false;
     static const uint8_t data[] = "core reference test vector";
-    static const uint8_t nonce[FIP1_NONCE_BYTES] = { 0x42 };
-    static const uint8_t r[FIP1_R_BYTES] = { 0x24 };
     fip1_metadata_entry entries[3] = {
         { "NM", "Alice" },
         { "UR", "https://example.com/final-identity-plan" },
@@ -137,26 +134,6 @@ int main(void)
                                             active, active_len, &valid) == FIP1_ERR_FORMAT,
           "reject wrong package H");
     active[8] ^= 1;
-
-    CHECK(fip1_test_respond_with_r(id, cert, nonce, r,
-                                   challenge, sizeof challenge,
-                                   &challenge_len) == FIP1_OK,
-          "deterministic challenge");
-    CHECK(challenge_len == FIP1_CHALLENGE_PACKAGE_BYTES, "challenge length");
-    CHECK(fip1_certificate_verify_challenge(cert, nonce, challenge, challenge_len,
-                                            &valid) == FIP1_OK && valid,
-          "verify challenge");
-
-    challenge[136] ^= 1;
-    CHECK(fip1_certificate_verify_challenge(cert, nonce, challenge, challenge_len,
-                                            &valid) == FIP1_ERR_FORMAT,
-          "reject wrong nonce");
-    challenge[136] ^= 1;
-    challenge[168] ^= 1;
-    CHECK(fip1_certificate_verify_challenge(cert, nonce, challenge, challenge_len,
-                                            &valid) == FIP1_OK && !valid,
-          "reject wrong r");
-    challenge[168] ^= 1;
 
     {
         fip1_certificate *bad = NULL;

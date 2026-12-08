@@ -4,8 +4,7 @@ Website: [finalidentityplan.org](https://finalidentityplan.org)
 
 This directory is the self-contained core reference implementation of the
 Final Identity Plan. It implements only the core protocol: mnemonic, key
-derivation, four SLH-DSA variants, certificate, active signatures, and
-challenge-response.
+derivation, four SLH-DSA variants, certificate, and active signatures.
 
 Trust-store integration is outside this library.
 
@@ -27,13 +26,13 @@ Requirements: C11 compiler, POSIX random source (`getrandom` or `/dev/urandom`).
 
 ## Public API
 
-The only public header is [`include/fip1.h`](include/fip1.h). It exposes 17
+The only public header is [`include/fip1.h`](include/fip1.h). It exposes 15
 functions:
 
 - identity: create, import/export entropy, import/export mnemonic, destroy,
-  sign, respond;
+  sign;
 - certificate: create, import, export, get info, metadata count/at, verify
-  signature, verify challenge, destroy.
+  signature, destroy.
 
 The normative specification, API manual, and test vectors live in the separate
 spec repository:
@@ -65,10 +64,9 @@ spec/core-spec/         v1-core-spec submodule (normative vector)
   `H = MultiHash("FIP01CRT" || Z)`.
 - No I and no optional C are introduced.
 - D uses plain Skein for `PRF_msg`, not HMAC-Skein.
-- Certificate H is not signed; active and challenge signatures cover the
-  data/domain message, and the package H is matched against the certificate.
-- Public API uses `fip1_`; domain strings remain `FIP01CRT`, `FIP01SIG`,
-  `FIP01CHA`.
+- Certificate H is not signed; active signatures cover the data/domain
+  message, and the package H is matched against the certificate.
+- Public API uses `fip1_`; domain strings remain `FIP01CRT` and `FIP01SIG`.
 
 ## Security notes
 
@@ -78,8 +76,7 @@ spec/core-spec/         v1-core-spec submodule (normative vector)
 - A certificate is not self-authenticating. H is an index, not an
   authentication tag. Registration or an independent trusted channel is still
   required.
-- Certificate validity enforcement and challenge nonce replay management are
-  outside this library.
+- Certificate validity enforcement is outside this library.
 - This implementation has no formal security proof and has not been audited.
 
 ## License

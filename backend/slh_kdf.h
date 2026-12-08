@@ -22,6 +22,7 @@
 
 #define SLH_KDF_K_BYTES   35
 #define SLH_KDF_OUT_BYTES 32
+#define SLH_KDF_TEMP_BYTES 64
 
 int slh_kdf_derive(int alg, const uint8_t K[SLH_KDF_K_BYTES],
                    uint8_t sk_prf[SLH_KDF_OUT_BYTES],

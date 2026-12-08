@@ -34,9 +34,6 @@ extern "C" {
 #define FIP1_CERT_BASE_BYTES         410u
 #define FIP1_CERT_MAX_BYTES          922u
 #define FIP1_ACTIVE_PACKAGE_BYTES    119432u
-#define FIP1_CHALLENGE_PACKAGE_BYTES 119368u
-#define FIP1_NONCE_BYTES             32u
-#define FIP1_R_BYTES                 32u
 
 typedef enum {
     FIP1_OK = 0,
@@ -99,20 +96,12 @@ fip1_status fip1_identity_export_mnemonic(
 
 void fip1_identity_destroy(fip1_identity *identity);
 
-/* Private operations. Both require the matching certificate. */
+/* Private operation. Requires the matching certificate. */
 fip1_status fip1_identity_sign(
     const fip1_identity *identity,
     const fip1_certificate *cert,
     const uint8_t *data,
     size_t data_len,
-    uint8_t *package,
-    size_t package_cap,
-    size_t *package_len);
-
-fip1_status fip1_identity_respond(
-    const fip1_identity *identity,
-    const fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
     uint8_t *package,
     size_t package_cap,
     size_t *package_len);
@@ -156,13 +145,6 @@ fip1_status fip1_certificate_verify_signature(
     const fip1_certificate *cert,
     const uint8_t *data,
     size_t data_len,
-    const uint8_t *package,
-    size_t package_len,
-    bool *valid);
-
-fip1_status fip1_certificate_verify_challenge(
-    const fip1_certificate *cert,
-    const uint8_t nonce[FIP1_NONCE_BYTES],
     const uint8_t *package,
     size_t package_len,
     bool *valid);

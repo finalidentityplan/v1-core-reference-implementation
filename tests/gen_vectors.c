@@ -17,8 +17,6 @@ int main(void)
 {
     static const uint8_t entropy[FIP1_ENTROPY_BYTES];
     static const uint8_t data[] = "core reference test vector";
-    static const uint8_t nonce[FIP1_NONCE_BYTES] = { 0x42 };
-    static const uint8_t r[FIP1_R_BYTES] = { 0x24 };
     fip1_metadata_entry entries[3] = {
         { "NM", "Alice" },
         { "UR", "https://example.com/final-identity-plan" },
@@ -31,8 +29,7 @@ int main(void)
     uint8_t cert_raw[FIP1_CERT_MAX_BYTES];
     size_t cert_len = 0;
     uint8_t active[FIP1_ACTIVE_PACKAGE_BYTES];
-    uint8_t challenge[FIP1_CHALLENGE_PACKAGE_BYTES];
-    size_t active_len = 0, challenge_len = 0;
+    size_t active_len = 0;
     uint8_t digest[32];
     unsigned i;
 
@@ -47,9 +44,7 @@ int main(void)
         fip1_certificate_create(id, &options, &cert) != FIP1_OK ||
         fip1_certificate_export(cert, cert_raw, sizeof cert_raw, &cert_len) != FIP1_OK ||
         fip1_test_sign_active_deterministic(id, cert, data, sizeof data - 1,
-                                            active, sizeof active, &active_len) != FIP1_OK ||
-        fip1_test_respond_with_r(id, cert, nonce, r,
-                                 challenge, sizeof challenge, &challenge_len) != FIP1_OK) {
+                                            active, sizeof active, &active_len) != FIP1_OK) {
         fprintf(stderr, "vector generation failed\n");
         return 1;
     }
@@ -81,15 +76,7 @@ int main(void)
     print_hex(digest, sizeof digest);
     printf("\",\n  \"active_package_len\": %zu,\n", active_len);
 
-    sha256(digest, challenge, challenge_len);
-    printf("  \"challenge_package_sha256\": \"");
-    print_hex(digest, sizeof digest);
-    printf("\",\n  \"challenge_package_len\": %zu,\n", challenge_len);
-    printf("  \"nonce_hex\": \"");
-    print_hex(nonce, sizeof nonce);
-    printf("\",\n  \"r_hex\": \"");
-    print_hex(r, sizeof r);
-    printf("\",\n  \"data_utf8\": \"%s\"\n", data);
+    printf("  \"data_utf8\": \"%s\"\n", data);
     printf("}\n");
 
     fip1_certificate_destroy(cert);
