@@ -10,10 +10,15 @@
 ## 构建与测试
 
 ```sh
-make            # 生成 libfip1.a
-make test       # API 自测 + K=0 确定性向量
-make sanitize   # ASan + UBSan
-make vectors    # 重新生成 vectors/fip1-vectors.json
+git clone --recursive https://github.com/finalidentityplan/v1-core-reference-implementation
+# 已有克隆：
+git submodule update --init
+
+make                # 生成 libfip1.a
+make test           # API 自测 + K=0 确定性向量
+make check-vectors  # 用本次构建的向量与 v1-core-spec 比对
+make embed          # 从子模块重新生成 tests/fip1_vectors.h
+make sanitize       # ASan + UBSan
 ```
 
 需要 C11 编译器和 POSIX 随机源（`getrandom` 或 `/dev/urandom`）。
@@ -30,7 +35,9 @@ make vectors    # 重新生成 vectors/fip1-vectors.json
 
 https://github.com/finalidentityplan/v1-core-spec
 
-本仓库不包含该仓库；本地 `vectors/` 只是本实现测试使用的副本。
+该仓库以 git submodule 形式引用在 `spec/core-spec`，按提交固定版本。规范性
+测试向量**不在本仓库复制**：构建时嵌入 `tests/fip1_vectors.h`，并由
+`make check-vectors` 证明本次构建能逐字节复现它。
 
 ## 目录
 
@@ -43,7 +50,7 @@ backend/id/             44 词助记词后端
 backend/slh_kdf.c       四槽 KDF
 backend/secure_mem.c    擦除/内存锁定辅助
 tests/                  API 与向量测试
-vectors/                K=0 确定性测试向量 JSON
+spec/core-spec/         v1-core-spec 子模块（规范性向量）
 ```
 
 ## 已固定决策

@@ -1,0 +1,3 @@
+[submodule "spec/core-spec"]
+	path = spec/core-spec
+	url = https://github.com/finalidentityplan/v1-core-spec.git

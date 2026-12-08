@@ -1,4 +1,4 @@
-/* Generated from vectors/fip1-vectors.json. */
+/* Generated from spec/core-spec/vectors/fip1-vectors.json. */
 #ifndef FIP1_VECTORS_H
 #define FIP1_VECTORS_H
 

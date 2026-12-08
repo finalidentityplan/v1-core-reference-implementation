@@ -12,10 +12,15 @@ Trust-store integration is outside this library.
 ## Build and test
 
 ```sh
-make            # libfip1.a
-make test       # API self-test + deterministic K=0 vectors
-make sanitize   # ASan + UBSan
-make vectors    # regenerate vectors/fip1-vectors.json
+git clone --recursive https://github.com/finalidentityplan/v1-core-reference-implementation
+# existing clone:
+git submodule update --init
+
+make                # libfip1.a
+make test           # API self-test + deterministic K=0 vectors
+make check-vectors  # diff this build's vector against v1-core-spec
+make embed          # regenerate tests/fip1_vectors.h from the submodule
+make sanitize       # ASan + UBSan
 ```
 
 Requirements: C11 compiler, POSIX random source (`getrandom` or `/dev/urandom`).
@@ -35,8 +40,10 @@ spec repository:
 
 https://github.com/finalidentityplan/v1-core-spec
 
-This repository does not vendor that repository; the local `vectors/` directory
-is a copy used by this implementation's tests.
+That repository is consumed as a git submodule at `spec/core-spec`, pinned by
+commit. The normative test vector is therefore **not copied** here: this
+implementation embeds it into `tests/fip1_vectors.h` at build time and
+`make check-vectors` proves that this build reproduces it byte for byte.
 
 ## Layout
 
@@ -49,7 +56,7 @@ backend/id/            44-word mnemonic codec backend
 backend/slh_kdf.c       four-slot KDF
 backend/secure_mem.c    best-effort wipe/locking helpers
 tests/                  API and vector tests
-vectors/                K=0 deterministic test vector JSON
+spec/core-spec/         v1-core-spec submodule (normative vector)
 ```
 
 ## Fixed decisions

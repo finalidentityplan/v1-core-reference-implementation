@@ -40,8 +40,14 @@ tests/test_fip1: tests/test_fip1.c libfip1.a
 tests/gen_vectors: tests/gen_vectors.c libfip1.a
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ tests/gen_vectors.c libfip1.a $(LDFLAGS) $(LDLIBS)
 
-vectors: tests/gen_vectors
-	./tests/gen_vectors > vectors/fip1-vectors.json
+# The normative vector lives in the v1-core-spec submodule; regenerate into a
+# temporary file and compare instead of writing over it.
+check-vectors: tests/gen_vectors
+	./tests/gen_vectors > .vectors-gen.json
+	diff -u spec/core-spec/vectors/fip1-vectors.json .vectors-gen.json && echo "vectors: match v1-core-spec"
+	rm -f .vectors-gen.json
+
+embed:
 	python3 tests/embed_vectors.py
 
 tests/test_vectors: tests/test_vectors.c tests/fip1_vectors.h libfip1.a
@@ -57,6 +63,6 @@ sanitize:
 	$(MAKE) clean
 
 clean:
-	rm -f libfip1.a tests/test_fip1 tests/test_vectors tests/gen_vectors $(OBJS)
+	rm -f libfip1.a tests/test_fip1 tests/test_vectors tests/gen_vectors $(OBJS) .vectors-gen.json
 
-.PHONY: all test vectors sanitize clean
+.PHONY: all test check-vectors embed sanitize clean
